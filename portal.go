@@ -600,6 +600,9 @@ func (portal *Portal) handleDiscordMessages(msg portalDiscordMessage) {
 }
 
 func (portal *Portal) ensureUserInvited(user *User, ignoreCache bool) bool {
+	if portal.GuildID != "" && user.isBotSession() {
+		return false
+	}
 	return user.ensureInvited(portal.MainIntent(), portal.MXID, portal.IsPrivateChat(), ignoreCache)
 }
 

@@ -1389,6 +1389,11 @@ func (user *User) interactionSuccessHandler(s *discordgo.InteractionSuccess) {
 	}
 }
 
+func (user *User) isBotSession() bool {
+	session := user.Session
+	return session != nil && !session.IsUser
+}
+
 func (user *User) ensureInvited(intent *appservice.IntentAPI, roomID id.RoomID, isDirect, ignoreCache bool) bool {
 	if roomID == "" {
 		return false

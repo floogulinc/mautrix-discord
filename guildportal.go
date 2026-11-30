@@ -221,7 +221,9 @@ func (guild *Guild) CreateMatrixRoom(user *User, meta *discordgo.Guild) error {
 	guild.bridge.guildsLock.Unlock()
 	guild.log.Infoln("Matrix room created:", guild.MXID)
 
-	user.ensureInvited(nil, guild.MXID, false, true)
+	if !user.isBotSession() {
+		user.ensureInvited(nil, guild.MXID, false, true)
+	}
 
 	return nil
 }
@@ -238,7 +240,9 @@ func (guild *Guild) UpdateInfo(source *User, meta *discordgo.Guild) *discordgo.G
 		guild.UpdateBridgeInfo()
 		guild.Update()
 	}
-	source.ensureInvited(nil, guild.MXID, false, false)
+	if !source.isBotSession() {
+		source.ensureInvited(nil, guild.MXID, false, false)
+	}
 	return meta
 }
 
