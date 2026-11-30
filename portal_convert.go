@@ -747,6 +747,9 @@ func (portal *Portal) convertDiscordTextMessage(ctx context.Context, intent *app
 			log := with.Str("computed_embed_type", "rich").Logger()
 			htmlParts = append(htmlParts, portal.convertDiscordRichEmbed(log.WithContext(ctx), intent, embed, msg.ID, i))
 		case EmbedLinkPreview:
+			if portal.bridge.Config.Bridge.SuppressDiscordLinkPreviews {
+				continue
+			}
 			log := with.Str("computed_embed_type", "link preview").Logger()
 			previews = append(previews, portal.convertDiscordLinkEmbedToBeeper(log.WithContext(ctx), intent, embed))
 		case EmbedVideo:
