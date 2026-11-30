@@ -18,6 +18,7 @@ func TestSuppressDiscordLinkPreviews(t *testing.T) {
 	portal := &Portal{bridge: &DiscordBridge{Config: cfg}}
 	msg := &discordgo.Message{
 		Content: url,
+		Author:  &discordgo.User{Bot: true},
 		Embeds: []*discordgo.MessageEmbed{
 			{Type: discordgo.EmbedTypeArticle, URL: url, Title: "Post preview"},
 			{Type: discordgo.EmbedTypeRich, Title: "Rich embed"},
@@ -42,4 +43,28 @@ func TestSuppressDiscordLinkPreviews(t *testing.T) {
 	require.Equal(t, "[]", string(wireContent["m.url_previews"]))
 	require.Contains(t, converted.Content.Body, url)
 	require.Contains(t, converted.Content.FormattedBody, "Rich embed")
+}
+
+func TestSuppressDiscordRichLinkCard(t *testing.T) {
+	const url = "https://x.com/example/status/123"
+	cfg := &config.Config{}
+	portal := &Portal{bridge: &DiscordBridge{Config: cfg}}
+	msg := &discordgo.Message{
+		Content: url,
+		Author:  &discordgo.User{},
+		Embeds: []*discordgo.MessageEmbed{{
+			Type:        discordgo.EmbedTypeRich,
+			Description: "Post text in a rich embed",
+			Footer:      &discordgo.MessageEmbedFooter{Text: "X"},
+		}},
+	}
+	converted := portal.convertDiscordTextMessage(context.Background(), nil, msg)
+	require.Contains(t, converted.Content.FormattedBody, `class="discord-embed"`)
+
+	cfg.Bridge.SuppressDiscordLinkPreviews = true
+	// Thumbnail uploads must also be skipped, before the embed reaches the renderer.
+	msg.Embeds[0].Image = &discordgo.MessageEmbedImage{ProxyURL: "https://images.example.org/preview.jpg"}
+	converted = portal.convertDiscordTextMessage(context.Background(), nil, msg)
+	require.Equal(t, url, converted.Content.Body)
+	require.NotContains(t, converted.Content.FormattedBody, "discord-embed")
 }

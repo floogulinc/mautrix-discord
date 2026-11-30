@@ -134,7 +134,7 @@ bridge:
     # Should the bridge automatically join the user to threads on Discord when the thread is opened on Matrix?
     # This only works with clients that support thread read receipts (MSC3771 added in Matrix v1.4).
     autojoin_thread_on_open: true
-    # Skip link previews supplied by Discord while keeping the original links, GIFs, and rich embeds.
+    # Skip link previews supplied by Discord while keeping the original links, GIFs, and authored embeds.
     suppress_discord_link_previews: false
     # Should inline fields in Discord embeds be bridged as HTML tables to Matrix?
     # Tables aren't supported in all clients, but are the only way to emulate the Discord inline field UI.
