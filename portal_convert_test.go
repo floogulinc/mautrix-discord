@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/stretchr/testify/require"
+	"maunium.net/go/mautrix/event"
 
 	"go.mau.fi/mautrix-discord/config"
 )
@@ -27,11 +29,17 @@ func TestSuppressDiscordLinkPreviews(t *testing.T) {
 	previews := converted.Extra["com.beeper.linkpreviews"].([]*BeeperLinkPreview)
 	require.Len(t, previews, 1)
 	require.Equal(t, url, previews[0].MatchedURL)
+	require.NotContains(t, converted.Extra, "m.url_previews")
 
 	cfg.Bridge.SuppressDiscordLinkPreviews = true
 	converted = portal.convertDiscordTextMessage(context.Background(), nil, msg)
 	require.NotNil(t, converted)
-	require.Empty(t, converted.Extra["com.beeper.linkpreviews"])
+	encodedContent, err := json.Marshal(&event.Content{Parsed: converted.Content, Raw: converted.Extra})
+	require.NoError(t, err)
+	var wireContent map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(encodedContent, &wireContent))
+	require.Equal(t, "[]", string(wireContent["com.beeper.linkpreviews"]))
+	require.Equal(t, "[]", string(wireContent["m.url_previews"]))
 	require.Contains(t, converted.Content.Body, url)
 	require.Contains(t, converted.Content.FormattedBody, "Rich embed")
 }
