@@ -455,7 +455,7 @@ func (portal *Portal) CreateMatrixRoom(user *User, channel *discordgo.Channel) e
 		creationContent["m.federate"] = false
 	}
 	spaceID := portal.ExpectedSpaceID()
-	if spaceID != "" {
+	if spaceID != "" && portal.managesParentSpace() {
 		spaceIDStr := spaceID.String()
 		initialState = append(initialState, &event.Event{
 			Type:     event.StateSpaceParent,
@@ -2490,8 +2490,12 @@ func (portal *Portal) ExpectedSpaceID() id.RoomID {
 	return ""
 }
 
+func (portal *Portal) managesParentSpace() bool {
+	return portal.Guild == nil || portal.Guild.BridgingMode != database.GuildBridgeIfPortalExists
+}
+
 func (portal *Portal) updateSpace(source *User) bool {
-	if portal.MXID == "" {
+	if portal.MXID == "" || !portal.managesParentSpace() {
 		return false
 	}
 	if portal.Parent != nil {
