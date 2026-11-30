@@ -664,6 +664,28 @@ func isPlainGifMessage(msg *discordgo.Message) bool {
 	return contentIsOnlyURL && (isGifVideo || isGifImage)
 }
 
+func isSuppressedDiscordLinkPreview(msg *discordgo.Message, embed *discordgo.MessageEmbed, embedType BridgeEmbedType) bool {
+	return embedType == EmbedLinkPreview || (embedType == EmbedRich && isRichLinkPreview(msg, embed))
+}
+
+func isSuppressedPreviewUpdate(previous, update *discordgo.Message) bool {
+	// This is a partial preview update, rather than an edit to the message itself.
+	if update.Author != nil || update.EditedTimestamp != nil || update.Content != "" ||
+		len(update.Embeds) == 0 || len(update.Attachments) > 0 || len(update.StickerItems) > 0 || len(update.Components) > 0 {
+		return false
+	}
+	current := *previous
+	current.Embeds = update.Embeds
+	for _, msg := range []*discordgo.Message{previous, &current} {
+		for _, embed := range msg.Embeds {
+			if !isSuppressedDiscordLinkPreview(msg, embed, getEmbedType(msg, embed)) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (portal *Portal) convertDiscordMentions(msg *discordgo.Message, syncGhosts bool) *event.Mentions {
 	var matrixMentions event.Mentions
 	for _, mention := range msg.Mentions {
@@ -753,17 +775,15 @@ func (portal *Portal) convertDiscordTextMessage(ctx context.Context, intent *app
 		with := log.With().
 			Str("embed_type", string(embed.Type)).
 			Int("embed_index", i)
-		switch getEmbedType(msg, embed) {
+		embedType := getEmbedType(msg, embed)
+		if suppressLinkPreviews && isSuppressedDiscordLinkPreview(msg, embed, embedType) {
+			continue
+		}
+		switch embedType {
 		case EmbedRich:
-			if suppressLinkPreviews && isRichLinkPreview(msg, embed) {
-				continue
-			}
 			log := with.Str("computed_embed_type", "rich").Logger()
 			htmlParts = append(htmlParts, portal.convertDiscordRichEmbed(log.WithContext(ctx), intent, embed, msg.ID, i))
 		case EmbedLinkPreview:
-			if suppressLinkPreviews {
-				continue
-			}
 			log := with.Str("computed_embed_type", "link preview").Logger()
 			previews = append(previews, portal.convertDiscordLinkEmbedToBeeper(log.WithContext(ctx), intent, embed))
 		case EmbedVideo:

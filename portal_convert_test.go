@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/stretchr/testify/require"
@@ -67,4 +68,28 @@ func TestSuppressDiscordRichLinkCard(t *testing.T) {
 	converted = portal.convertDiscordTextMessage(context.Background(), nil, msg)
 	require.Equal(t, url, converted.Content.Body)
 	require.NotContains(t, converted.Content.FormattedBody, "discord-embed")
+}
+
+func TestIsSuppressedPreviewUpdate(t *testing.T) {
+	const url = "https://fixvx.com/example/status/123"
+	original := &discordgo.Message{Content: url, Author: &discordgo.User{}}
+	update := &discordgo.Message{Embeds: []*discordgo.MessageEmbed{
+		{Type: discordgo.EmbedTypeRich, URL: url},
+	}}
+	require.True(t, isSuppressedPreviewUpdate(original, update))
+
+	editedAt := time.Now()
+	update.EditedTimestamp = &editedAt
+	require.False(t, isSuppressedPreviewUpdate(original, update))
+	update.EditedTimestamp = nil
+
+	original.Embeds = []*discordgo.MessageEmbed{{Type: discordgo.EmbedTypeRich}}
+	original.Author.Bot = true
+	update.Embeds[0].Type = discordgo.EmbedTypeArticle
+	require.False(t, isSuppressedPreviewUpdate(original, update))
+
+	original.Embeds = nil
+	update.Embeds[0].Type = discordgo.EmbedTypeGifv
+	update.Embeds[0].Video = &discordgo.MessageEmbedVideo{}
+	require.False(t, isSuppressedPreviewUpdate(original, update))
 }

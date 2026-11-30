@@ -847,6 +847,11 @@ func (portal *Portal) handleDiscordMessageUpdate(user *User, msg *discordgo.Mess
 			return
 		}
 		log.Debug().Msg("Found original message in cache for edit without author")
+		if portal.bridge.Config.Bridge.SuppressDiscordLinkPreviews && isSuppressedPreviewUpdate(creationMessage, msg) {
+			creationMessage.Embeds = msg.Embeds
+			log.Debug().Msg("Dropping update containing only suppressed link previews")
+			return
+		}
 		if len(msg.Embeds) > 0 {
 			creationMessage.Embeds = msg.Embeds
 		}
